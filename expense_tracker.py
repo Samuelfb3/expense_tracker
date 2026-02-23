@@ -1,6 +1,8 @@
 import csv
 from datetime import date
 import calendar
+import matplotlib.pyplot as plt
+import numpy as np
 FILE_NAME = "expenses.csv"
 
 #Func add expense
@@ -56,6 +58,22 @@ def show_category_totals():
     print("-" * 25)
     for cat in sorted(totals.keys()):
         print(f"{cat:<15} ${totals[cat]:.2f}")
+    
+    #GRAPHING
+    labels = list(totals.keys())
+    values = list(totals.values())
+
+    largest_index = np.argmax(values)
+
+    explode = [0] * len(values)
+    explode[largest_index] = 0.2
+
+    plt.figure()
+    plt.pie(values, labels=labels, explode = explode, autopct='%1.1f%%')
+    plt.title("Expenses by Category")
+    plt.tight_layout()
+    plt.legend(title = "Categories:")
+    plt.show()
 
 
 #func search expense
@@ -87,7 +105,7 @@ def monthly_expenses(month):
     
     print(f"\nTotal Spent on {month_name}:")
     print("-" * 25)
-    print(f"Expenses on the month of {month_name}: ", total_month)
+    print(f"Expenses on the month of {month_name}:", total_month)
 
 
 #Main program
