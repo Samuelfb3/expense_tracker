@@ -1,5 +1,6 @@
 import csv
 from datetime import date
+import calendar
 FILE_NAME = "expenses.csv"
 
 #Func add expense
@@ -72,7 +73,7 @@ def monthly_expenses(month):
     expenses = load_expenses()
     total_month = 0
 
-    
+    month = str(month)
     month = month.zfill(2)
     for e in expenses:
         date_str = e["date"]
@@ -81,10 +82,12 @@ def monthly_expenses(month):
 
         if expense_month == month:
             total_month += e["amount"]
+            month_name = calendar.month_name[int(month)]
             
     
-    print(f"\nTOTAL SPENT ON MONTH {month}")
-    print("Matched Expenses: ", total_month)
+    print(f"\nTotal Spent on {month_name}:")
+    print("-" * 25)
+    print(f"Expenses on the month of {month_name}: ", total_month)
 
 
 #Main program
@@ -110,8 +113,14 @@ while True:
         show_category_totals()
 
     elif choice == "4":
-        month = input("What month would you like to calculate? (enter the number): ")
-        monthly_expenses(month)
+        while True:
+            user_month = int(input("Enter a month from 1 to 12: "))
+            if user_month < 1 or user_month > 12:
+                print("Invalid Input. Enter a month from 1 to 12: ")
+            else:
+                monthly_expenses(user_month)
+                break
+
 
     elif choice == "5":
         print("Goodbye.")
