@@ -1,67 +1,47 @@
-import csv
+import sqlite3
 from datetime import date
 import calendar
 import matplotlib.pyplot as plt
 import numpy as np
-FILE_NAME = "expenses.csv"
+
+conn = sqlite3.connect("EXPENSES.db")
+cur = conn.cursor()
+cur.execute( '''CREATE TABLE if not exists EXPENSES (
+    id INTEGER primary key,
+    date TEXT,
+    category TEXT,
+    amount REAL,
+    description TEXT
+)''')
 
 #Func add expense
 def add_expense(category, amount, description):
     today = date.today().isoformat()
 
-    with open(FILE_NAME, mode="a", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow([today, category, amount, description])
-
-    print("Expense added successfully.")
-
+    cur.execute('''INSERT into EXPENSES (date, category, amount,description)
+                values(?,?,?,?)''',
+                (today,category,amount,description))
+    conn.commit()
 
 
-#Get the expenses from file, helpful to sort categories or amount.
-def load_expenses():
-    expenses = []
-    try:
-        with open(FILE_NAME, mode="r", newline="") as file:
-            reader = csv.reader(file)
-            for row in reader:
-                if len(row) != 4:
-                    continue
-
-                d, cat, amt, desc = row
-
-                try:
-                    amt = float(amt)
-                except ValueError:
-                    continue
-
-                expenses.append(
-                    {"date": d, "category": cat, "amount": amt, "description": desc}
-                )
-    except FileNotFoundError:
-        return []
-
-    return expenses
-
-#Func to calculate total by category.
 def show_category_totals():
-    expenses = load_expenses()
-    if not expenses:
+    cur.execute(''' SELECT Category, Sum(amount) from EXPENSES GROUP BY Category''')
+    rows = cur.fetchall()
+
+    if not rows:
         print("No expenses found yet.")
         return
 
-    totals = {}
-    for e in expenses:
-        cat = e["category"].strip()
-        totals[cat] = totals.get(cat, 0.0) + e["amount"]
-
     print("\nCATEGORY TOTALS")
     print("-" * 25)
-    for cat in sorted(totals.keys()):
-        print(f"{cat:<15} ${totals[cat]:.2f}")
+    for category, total in rows:
+        print(f"{category:<15} ${total:.2f}")
     
+
     #GRAPHING
-    labels = list(totals.keys())
-    values = list(totals.values())
+    labels = [row[0] for row in rows]
+    
+    values = [row[1] for row in rows]
 
     largest_index = np.argmax(values)
 
@@ -78,34 +58,31 @@ def show_category_totals():
 
 #func search expense
 def view_expenses():
-    try:
-        with open(FILE_NAME, mode="r") as file:
-            reader = csv.reader(file)
-            for row in reader:
-                print(row)
-    except FileNotFoundError:
+    cur.execute('''SELECT * from EXPENSES''')
+    rows = cur.fetchall()
+    if not rows:
         print("No expenses found yet.")
+        return
 
-#func to calculate expenses by month
-def monthly_expenses(month):
-    expenses = load_expenses()
-    total_month = 0
+    print("\nALL EXPENSES")
+    print("-" * 60)
+    for expense_id, day, category, amount, description in rows:
+        print(f"{expense_id:<4} {day:<12} {category:<15} ${amount:>9.2f}  {description}")
 
-    month = str(month)
-    month = month.zfill(2)
-    for e in expenses:
-        date_str = e["date"]
-        part = date_str.split("-")
-        expense_month = part[1]
 
-        if expense_month == month:
-            total_month += e["amount"]
-            month_name = calendar.month_name[int(month)]
-            
-    
-    print(f"\nTotal Spent on {month_name}:")
+
+#func to calculate expenses by month›
+def monthly_expenses(year, month):
+    pattern = f'{year}-{month:02d}%'
+    cur.execute(''' SELECT Sum(amount) from EXPENSES WHERE date LIKE ? ''', (pattern,))
+    result = cur.fetchone()
+    total = result[0]
+    if total is None:
+        total = 0
+
+    print("\nMONTHLY EXPENSES")
     print("-" * 25)
-    print(f"Expenses on the month of {month_name}:", total_month)
+    print(f"Total for {calendar.month_name[month]} {year}: ${total:.2f}")
 
 
 #Main program
@@ -136,7 +113,7 @@ while True:
             if user_month < 1 or user_month > 12:
                 print("Invalid Input. Enter a month from 1 to 12: ")
             else:
-                monthly_expenses(user_month)
+                monthly_expenses(date.today().year, user_month)
                 break
 
 
