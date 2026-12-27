@@ -23,6 +23,16 @@ def add_expense(category, amount, description):
                 (today,category,amount,description))
     conn.commit()
 
+def delete_expense(expense_id):
+    
+    cur.execute('''DELETE FROM expenses WHERE id = ?''' , (expense_id,))
+    conn.commit()
+
+    if cur.rowcount == 0:
+        print('No  expense matches that ID.')
+    else:
+        print('Expense deleted.')
+
 
 def show_category_totals():
     cur.execute(''' SELECT Category, Sum(amount) from EXPENSES GROUP BY Category''')
@@ -92,7 +102,8 @@ while True:
     print("2. View expenses")
     print("3. Show totals by category")
     print("4. Show monthly expenses")
-    print("5. Exit")
+    print("5. Delete an Expense")
+    print("6. Exit")
     choice = input("Choose an option: ")
 
     if choice == "1":
@@ -116,8 +127,14 @@ while True:
                 monthly_expenses(date.today().year, user_month)
                 break
 
-
     elif choice == "5":
+        view_expenses()
+        expense_id = int(input('ID to Delete: '))
+        delete_expense(expense_id)
+
+
+
+    elif choice == "6":
         print("Goodbye.")
         break
 
